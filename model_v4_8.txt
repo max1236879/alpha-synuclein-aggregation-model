@@ -1,0 +1,125 @@
+########## NAME
+// Comments are made with '//'
+model_v4_8
+########## METADATA
+time_unit = y
+########## MACROS
+
+
+
+########## STATES
+
+ddt_Mono_asyn      = asyn_expr - v_asyn_mem_form + v_asyn_mem_dis - v_oligo_form + v_oligo_dis - v_fib_length - v_asyn_csf - asyn_degradation
+ddt_Membrane_asyn  = v_asyn_mem_form - v_asyn_mem_dis
+ddt_Oligo_asyn     = v_oligo_form - v_oligo_dis - v_fib_form  - oligo_degradation - v_fib_seeding
+ddt_Fibril         = v_fib_form + v_fib_length + v_fib_seeding
+
+ddt_CSF_mono_asyn  = v_asyn_csf*(V_SNc/V_csf) - v_csf_oligo_form + v_csf_oligo_dis - csf_asyn_elim
+ddt_CSF_oligo_asyn = v_csf_oligo_form - v_csf_oligo_dis - csf_oligo_elim
+
+ddt_DAT            = -v_neuron_toxicity - k_aging*steady_state*(1-disease_progression)
+
+
+Mono_asyn(0)      = 22
+Membrane_asyn(0)  = 4
+Oligo_asyn(0)     = 0
+Fibril(0)         = 0
+CSF_mono_asyn(0)  = 0 
+CSF_oligo_asyn(0) = 0
+DAT(0)            = 6.2   
+
+
+########## PARAMETERS
+k_oligo_toxicity    = 1
+k_oligo_toxicity_PPMI = 1
+k_oligo_toxicity_Jakobson = 1
+
+k_protein_expr          = 1
+k_diseased_protein_expr = 1
+
+k_mem_form    = 1
+k_mem_dis    = 1
+
+k_oligo_form          = 1
+k_oligo_dis           = 1 
+k_diseased_oligo_form = 1
+
+k_seed = 1
+K_length = 1
+K_seed = 1
+k_fib_length = 1 
+k_fib_form   = 1 
+
+k_csf_asyn       = 1
+k_csf_oligo_form = 1
+k_csf_oligo_dis  = 1
+k_csf_elim = 1
+
+K_toxicity          = 1
+disease_constant    = 1
+
+k_asyn_elim         = 1
+k_oligo_elim        = 1
+k_asyn_degradation  = 1
+k_oligo_degradation = 1
+
+//CONSTANTS
+V_SNc      = 0.45
+V_csf      = 150
+k_aging    = 0.03
+Kd         = 1
+steady_state = 1
+
+
+########## VARIABLES
+
+disease_switch = time_onset-time
+disease_progression = 1/(1 + exp(disease_constant * disease_switch)) * steady_state * Healthy
+
+asyn_expr        = k_protein_expr      
+
+v_asyn_mem_form  = k_mem_form * Mono_asyn
+v_asyn_mem_dis   = k_mem_dis * Membrane_asyn
+
+v_oligo_form     = k_oligo_form * Mono_asyn * (1 + disease_progression)                
+v_oligo_dis      = k_oligo_dis * Oligo_asyn
+
+v_fib_length     = k_fib_length * Mono_asyn*steady_state
+v_fib_form       = k_fib_form * Oligo_asyn*steady_state
+v_fib_seeding    = k_seed * Oligo_asyn *disease_progression
+
+v_asyn_csf       = k_csf_asyn * Mono_asyn * 10^6
+v_csf_oligo_form = k_csf_oligo_form * CSF_mono_asyn
+v_csf_oligo_dis  = k_csf_oligo_dis * CSF_oligo_asyn
+
+
+csf_asyn_elim        = k_asyn_elim * CSF_mono_asyn * (1/(1 + time*steady_state))
+csf_oligo_elim       = k_oligo_elim * CSF_oligo_asyn *(1/(1+disease_progression))
+
+asyn_degradation = (k_asyn_degradation*Mono_asyn)/(1+Oligo_asyn)
+oligo_degradation= (k_oligo_degradation*Oligo_asyn)/(1+Oligo_asyn*disease_progression)
+
+v_neuron_toxicity = steady_state * k_oligo_toxicity * (Oligo_asyn/(K_toxicity + Oligo_asyn)) * ((DAT-0.5)/(Kd + (DAT-0.5)))
+
+
+
+
+########## FUNCTIONS
+########## EVENTS
+mutations  = gt(Healthy, 0), k_protein_expr, k_diseased_protein_expr, k_oligo_form, k_diseased_oligo_form
+
+########## OUTPUTS
+########## INPUTS
+Healthy = Healthy @ 0  //healthy = 0, diseased = 1
+time_onset = time_onset @ 0 //healthy = 0, diseased = 1
+
+########## FEATURES
+alpha-synuclein Native Monomers      = Mono_asyn [Protein concentration (ug/ml)]
+alpha-synuclein Membrane-bound Monomers = Membrane_asyn [Protein concentration (ug/ml)]
+alpha-synuclein Oligomers     = Oligo_asyn [Protein concentration (ug/ml)]
+alpha-synuclein Fibrils              = Fibril [Protein concentration (ug/ml)]
+
+CSF alpha-synuclein Monomers  = CSF_mono_asyn [Protein concentration (pg/ml)]
+CSF alpha-synuclein Oligomers = CSF_oligo_asyn [Protein concentration (pg/ml)]
+
+Dopamine Transporter Binding         = DAT [Specific Binding Ratio (SBR)]

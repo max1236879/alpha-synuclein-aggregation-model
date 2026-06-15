@@ -1,0 +1,15 @@
+{"Disease onset at age 50":{
+    "Patient status": {
+      "Healthy": false
+    }
+  },
+  "Disease onset at age 60":{
+    "Patient status": {
+      "Healthy": false
+    }
+  },
+  "Disease onset at age 70":{
+    "Patient status": {
+      "Healthy": false
+    }
+  }}
